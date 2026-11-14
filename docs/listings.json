@@ -1,14 +1,10 @@
 [
   {
-    "listing": "/notes/index.html",
+    "listing": "/experiments/index.html",
     "items": [
-      "/notes/data-to-prediction.html",
-      "/notes/quarto-parameterized-reports.html",
-      "/notes/model-artifacts-and-apis.html",
-      "/notes/project-environments.html",
-      "/notes/llm_providers.html",
-      "/notes/prob_distr.html",
-      "/notes/logreg_interactions.html"
+      "/experiments/ellmer-looking-guides/index.html",
+      "/experiments/housing-pins/index.html",
+      "/experiments/gt_tables/gt_tables.html"
     ]
   },
   {
@@ -20,11 +16,16 @@
     ]
   },
   {
-    "listing": "/experiments/index.html",
+    "listing": "/notes/index.html",
     "items": [
-      "/experiments/ellmer-looking-guides/index.html",
-      "/experiments/housing-pins/index.html",
-      "/experiments/gt_tables/gt_tables.html"
+      "/notes/logging-r-python.html",
+      "/notes/data-to-prediction.html",
+      "/notes/quarto-parameterized-reports.html",
+      "/notes/model-artifacts-and-apis.html",
+      "/notes/project-environments.html",
+      "/notes/llm_providers.html",
+      "/notes/prob_distr.html",
+      "/notes/logreg_interactions.html"
     ]
   }
 ]
