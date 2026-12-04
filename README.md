@@ -1,20 +1,18 @@
 # Data Science Lab
 
-`ds_lab` is a personal data science laboratory built with R and Quarto. It
-collects small experiments, reusable notes, and selected work published as a
-GitHub Pages website.
+`ds_lab` is my personal data science laboratory built with R and Quarto. It collects small experiments, reusable notes, and selected work published as a GitHub Pages website.
 
 Website: <https://mpfoley73.github.io/ds_lab>
 
 ## Repository structure
 
-- `experiments/` contains self-contained investigations and demonstrations.
-- `notes/` contains concise reference material and reusable lessons.
-- `docs/` contains the rendered website served by GitHub Pages.
-- `_freeze/` contains Quarto's cached execution results.
+- `experiments/` self-contained investigations and demonstrations.
+- `notes/` reference material and reusable lessons.
+- `docs/` the rendered website served by GitHub Pages.
+- `_freeze/` Quarto's cached execution results.
 - `_quarto.yml` defines the website, navigation, and output settings.
 
-The source `.qmd` files, rendered `docs/` output, and `_freeze/` cache are tracked in Git. Edit source documents and rerender the site; do not edit files inside `docs/` manually.
+Git tracks both source files and generated website files, including `docs/` and `_freeze/`. Edit source documents and rerender the site; do not edit files inside `docs/` manually.
 
 ## Add a note
 
@@ -29,7 +27,7 @@ categories: [R, reproducibility]
 ---
 ```
 
-Use a meaningful title, an ISO-formatted date (`YYYY-MM-DD`), a short description, and a few relevant categories. The Notes page discovers the file automatically.
+Provide a meaningful title, an ISO-formatted date (`YYYY-MM-DD`), a short description, and a few relevant categories. When the site is rendered, the listing configured in `notes/index.qmd` automatically includes the new note.
 
 ## Add an experiment
 
@@ -39,13 +37,13 @@ Use **Question -> Experiment -> What I learned** as a light structure. Prefer po
 
 ## Preview locally
 
-From the repository root, start Quarto's local preview server:
+To preview a note or experiment while editing, run the following from the repository root, substituting your document’s path:
 
 ```powershell
-quarto preview
+quarto preview notes/my-note.qmd
 ```
 
-Preview is useful while drafting, but it is not the publishing step.
+Quarto renders the document, opens a local preview, and updates it when you save changes. To preview the website as a whole, use `quarto preview` without a filename. Previewing does not publish changes to GitHub Pages.
 
 ## Publish new content
 

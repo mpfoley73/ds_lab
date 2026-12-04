@@ -1,6 +1,6 @@
 [
   {
-    "listing": "/experiments/index.html",
+    "listing": "/index.html",
     "items": [
       "/experiments/ellmer-looking-guides/index.html",
       "/experiments/housing-pins/index.html",
@@ -8,7 +8,7 @@
     ]
   },
   {
-    "listing": "/index.html",
+    "listing": "/experiments/index.html",
     "items": [
       "/experiments/ellmer-looking-guides/index.html",
       "/experiments/housing-pins/index.html",
@@ -18,6 +18,7 @@
   {
     "listing": "/notes/index.html",
     "items": [
+      "/notes/automated-publication.html",
       "/notes/logging-r-python.html",
       "/notes/data-to-prediction.html",
       "/notes/quarto-parameterized-reports.html",
