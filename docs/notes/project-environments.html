@@ -157,13 +157,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#the-principle" id="toc-the-principle" class="nav-link active" data-scroll-target="#the-principle">The principle</a></li>
   <li><a href="#r-recipe" id="toc-r-recipe" class="nav-link" data-scroll-target="#r-recipe">R recipe</a>
   <ul class="collapse">
-  <li><a href="#start-a-new-project-once" id="toc-start-a-new-project-once" class="nav-link" data-scroll-target="#start-a-new-project-once">Start a new project: once</a></li>
+  <li><a href="#start-a-new-project" id="toc-start-a-new-project" class="nav-link" data-scroll-target="#start-a-new-project">Start a new project</a></li>
   <li><a href="#work-render-and-record" id="toc-work-render-and-record" class="nav-link" data-scroll-target="#work-render-and-record">Work, render, and record</a></li>
   <li><a href="#return-or-restore" id="toc-return-or-restore" class="nav-link" data-scroll-target="#return-or-restore">Return or restore</a></li>
   </ul></li>
   <li><a href="#python-recipe-windows-powershell" id="toc-python-recipe-windows-powershell" class="nav-link" data-scroll-target="#python-recipe-windows-powershell">Python recipe (Windows PowerShell)</a>
   <ul class="collapse">
-  <li><a href="#start-a-new-environment-once" id="toc-start-a-new-environment-once" class="nav-link" data-scroll-target="#start-a-new-environment-once">Start a new environment: once</a></li>
+  <li><a href="#start-a-new-environment" id="toc-start-a-new-environment" class="nav-link" data-scroll-target="#start-a-new-environment">Start a new environment</a></li>
   <li><a href="#return-work-and-record" id="toc-return-work-and-record" class="nav-link" data-scroll-target="#return-work-and-record">Return, work, and record</a></li>
   <li><a href="#recreate-elsewhere" id="toc-recreate-elsewhere" class="nav-link" data-scroll-target="#recreate-elsewhere">Recreate elsewhere</a></li>
   </ul></li>
@@ -217,11 +217,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>These notes come from completing Chapter 1 of Alex K. Gold’s <a href="https://do4ds.com/chapters/sec1/1-1-env-as-code.html">DevOps for Data Science</a>. The connected exercises live in <a href="https://github.com/mpfoley73/penguin-explorer">penguin-explorer</a>. This page is a reference, not a second copy of that project. Commands below are examples to run deliberately in the target project; rendering this note does not execute them.</p>
+<p>These notes come from completing Chapter 1 of Alex K. Gold’s <a href="https://do4ds.com/chapters/sec1/1-1-env-as-code.html">DevOps for Data Science</a>. The connected exercises live in <a href="https://github.com/mpfoley73/penguin-explorer">penguin-explorer</a>.</p>
 <section id="the-principle" class="level2">
 <h2 class="anchored" data-anchor-id="the-principle">The principle</h2>
 <p><strong>Isolate the project’s packages, then record the environment’s recipe.</strong> Isolation prevents unrelated projects from silently changing the packages this project uses. A dependency record lets a collaborator or future me recreate the package environment. Either alone is incomplete: an isolated library with no recipe is hard to recreate; a recipe without isolation can drift as other work changes the shared library.</p>
-<p>There are three layers: hardware, system (OS, language runtime, system libraries), and packages. Chapter 1 chiefly addresses the package layer. Neither <code>renv</code> nor <code>venv</code> captures an entire machine or guarantees identical results across operating systems.</p>
+<p>Projects run at three layers: hardware, system (OS, language runtime, system libraries), and packages. Chapter 1 chiefly addresses the package layer. Neither <code>renv</code> nor <code>venv</code> captures an entire machine or guarantees identical results across operating systems.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -243,8 +243,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td>Isolated package library</td>
-<td>Project library managed by <code>renv</code></td>
-<td><code>.venv/Lib/site-packages</code> on Windows</td>
+<td>Managed by <code>renv</code></td>
+<td><code>.venv/Lib/site-packages</code></td>
 </tr>
 <tr class="odd">
 <td>Load packages into a session</td>
@@ -267,70 +267,71 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="r-recipe" class="level2">
 <h2 class="anchored" data-anchor-id="r-recipe">R recipe</h2>
-<section id="start-a-new-project-once" class="level3">
-<h3 class="anchored" data-anchor-id="start-a-new-project-once">Start a new project: once</h3>
-<p>Open the project folder in Positron and start an R session. In the <strong>R console</strong>:</p>
+<section id="start-a-new-project" class="level3">
+<h3 class="anchored" data-anchor-id="start-a-new-project">Start a new project</h3>
+<p>Open the project folder in Positron and start an R session. In the R console, initialize the project once.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">getwd</span>()       <span class="co"># Must be the intended project root</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">.libPaths</span>()   <span class="co"># Inspect the starting package search paths</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">requireNamespace</span>(<span class="st">"renv"</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>If the last command returns <code>FALSE</code>, install <code>renv</code> first with <code>install.packages("renv")</code>. Then initialize:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">init</span>(<span class="at">bare =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p><code>bare = TRUE</code> starts with a minimal library without discovering and installing existing project dependencies. Default <code>renv::init()</code> attempts that discovery and setup. Initialize once, not every time the project opens.</p>
-<p>If asked, <strong>restart R itself</strong>. In Positron, make the R console active and use <strong>Interpreter: Restart Active Interpreter Session</strong> from the Command Palette. <code>Developer: Reload Window</code> reloads the editor interface and can reconnect to the same running R session; it is not the required restart.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">.libPaths</span>()</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">"palmerpenguins"</span>, <span class="st">"dplyr"</span>, <span class="st">"ggplot2"</span>, <span class="st">"tidyr"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">init</span>(<span class="at">bare =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><code>bare = TRUE</code> starts with a minimal library without discovering and installing existing project dependencies. Default <code>renv::init()</code> attempts that discovery and setup.</p>
+<p>If asked, restart R. In Positron, make the R console active and use <code>Interpreter: Restart Active Interpreter Session</code> from the Command Palette (Ctrl-Shift-p). Don’t use <code>Developer: Reload Window</code> - in only reloads the editor interface and can reconnect to the same running R session.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">.libPaths</span>()</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">"palmerpenguins"</span>, <span class="st">"dplyr"</span>, <span class="st">"ggplot2"</span>, <span class="st">"tidyr"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>The project library should now come first. Installs target that library. Initialization creates a project <code>.Rprofile</code> containing <code>source("renv/activate.R")</code>, which activates the environment at R startup.</p>
 </section>
 <section id="work-render-and-record" class="level3">
 <h3 class="anchored" data-anchor-id="work-render-and-record">Work, render, and record</h3>
-<p>Write the analysis, load its packages, and render it successfully. For Quarto, run <code>quarto render eda.qmd</code> in the <strong>project terminal</strong>. Then in the R console:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">snapshot</span>()</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">status</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>By default, snapshot detects package usage in project code and includes the required dependency chain; it does not simply record every installed package. Inspect the proposed or written record, but do not expect to recognize every transitive dependency. A confirmation prompt may depend on session/settings. <code>status()</code> checks consistency among dependencies, the library, and the lockfile. Snapshot after working milestones, rather than only at the end of a project.</p>
+<p>Write the analysis and render it in the project terminal with <code>quarto render eda.qmd</code>. Then in the R console:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">snapshot</span>()</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">status</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><code>snapshot()</code> detects package usage in project code and includes the required dependency chain. Inspect the proposed or written record, but do not expect to recognize every transitive dependency. A confirmation prompt may depend on session/settings. <code>status()</code> checks consistency among dependencies, the library, and the lockfile. Snapshot after working milestones, rather than only at the end of a project.</p>
 </section>
 <section id="return-or-restore" class="level3">
 <h3 class="anchored" data-anchor-id="return-or-restore">Return or restore</h3>
-<p>Opening the project starts R with its <code>.Rprofile</code>; normal returns do not require another <code>init()</code>. After cloning, or when intentionally adopting a changed lockfile, use:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">restore</span>()</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">status</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Opening the project starts R with its <code>.Rprofile</code> so there is no need to reactivate the environment. After cloning, or when intentionally adopting a changed lockfile, use:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">restore</span>()</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">status</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Restore installs recorded package versions. It does not install the R runtime named in the lockfile; arrange the appropriate R version separately. After restore, render the analysis to verify that it works.</p>
 </section>
 </section>
 <section id="python-recipe-windows-powershell" class="level2">
 <h2 class="anchored" data-anchor-id="python-recipe-windows-powershell">Python recipe (Windows PowerShell)</h2>
-<section id="start-a-new-environment-once" class="level3">
-<h3 class="anchored" data-anchor-id="start-a-new-environment-once">Start a new environment: once</h3>
+<section id="start-a-new-environment" class="level3">
+<h3 class="anchored" data-anchor-id="start-a-new-environment">Start a new environment</h3>
 <p>From the project root, using the intended Python installation:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">--</span>version</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m venv <span class="op">.</span><span class="fu">venv</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>\<span class="op">.</span><span class="fu">venv</span>\Scripts\Activate<span class="op">.</span><span class="fu">ps1</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>c <span class="st">"import sys; print(sys.executable)"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>The executable should be inside this project’s <code>.venv</code>. A venv is built on an existing Python installation: its local executable/launcher and <code>pyvenv.cfg</code> tie it to that base installation. It is not a self-contained portable Python distribution and does not download or manage Python versions.</p>
-<p>Install intentional dependencies using that Python:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip install palmerpenguins pandas scikit-learn jupyter</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>The model uses the first three packages; Jupyter supplies execution tools for the Quarto page. Installing the full <code>jupyter</code> suite brings many additional packages. That is the working Chapter 1 setup, not a claim that every component is required by a minimal rendering environment.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">--</span>version</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m venv <span class="op">.</span><span class="fu">venv</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>\<span class="op">.</span><span class="fu">venv</span>\Scripts\Activate<span class="op">.</span><span class="fu">ps1</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>c <span class="st">"import sys; print(sys.executable)"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The executable will be inside this project’s <code>.venv</code>. A venv is built on an existing Python installation: its local executable/launcher and <code>pyvenv.cfg</code> tie it to that base installation. It is not a self-contained portable Python distribution and does not download or manage Python versions.</p>
+<p>Install intentional Chapter 1 setup dependencies using that Python:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip install palmerpenguins pandas scikit-learn jupyter</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The model uses the first three packages; Jupyter supplies execution tools for the Quarto page. Installing the full <code>jupyter</code> suite brings many additional packages.</p>
 </section>
 <section id="return-work-and-record" class="level3">
 <h3 class="anchored" data-anchor-id="return-work-and-record">Return, work, and record</h3>
-<p>Activate in each new terminal unless the editor does it automatically:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>\<span class="op">.</span><span class="fu">venv</span>\Scripts\Activate<span class="op">.</span><span class="fu">ps1</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>Activation changes that terminal’s <code>PATH</code>. It does not switch a running Positron Python console; select <code>.venv</code> separately as its interpreter. If unsure, check <code>sys.executable</code> in the session that will run the code. Activation is optional when the executable is named explicitly:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>\<span class="op">.</span><span class="fu">venv</span>\Scripts\python<span class="op">.</span><span class="fu">exe</span> <span class="op">-</span>m pip check</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>After the model renders successfully, in the activated project terminal:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>quarto render model<span class="op">.</span><span class="fu">qmd</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip freeze <span class="op">|</span> <span class="fu">Out-File</span> <span class="op">-</span>Encoding utf8 requirements<span class="op">.</span><span class="fu">txt</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip check</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Activate the environment in each new terminal unless the editor does it automatically:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>\<span class="op">.</span><span class="fu">venv</span>\Scripts\Activate<span class="op">.</span><span class="fu">ps1</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Activation changes that terminal’s <code>PATH</code>. Activation is optional when the executable is named explicitly:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>\<span class="op">.</span><span class="fu">venv</span>\Scripts\python<span class="op">.</span><span class="fu">exe</span> <span class="op">-</span>m pip check</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Write the analysis and render it in the activated project terminal with <code>quarto render model.qmd</code>. Then capture the environment’s package record and check for broken requirements:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip freeze <span class="op">|</span> <span class="fu">Out-File</span> <span class="op">-</span>Encoding utf8 requirements<span class="op">.</span><span class="fu">txt</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip check</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p><code>Out-File -Encoding utf8</code> avoids Windows PowerShell’s default UTF-16 file encoding. <code>freeze</code> records installed packages (normally excluding bootstrap tools such as pip), including unused tools and transitive dependencies. It does not scan code or compute a minimal dependency set.</p>
 <p><code>pip check</code> checks installed dependency requirements. It does not compare the environment against <code>requirements.txt</code>, test rendering, or prove restoration. Document the Python version separately; requirements do not record it.</p>
 </section>
 <section id="recreate-elsewhere" class="level3">
 <h3 class="anchored" data-anchor-id="recreate-elsewhere">Recreate elsewhere</h3>
 <p>Install the appropriate Python runtime, open the cloned project root, then:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m venv <span class="op">.</span><span class="fu">venv</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>\<span class="op">.</span><span class="fu">venv</span>\Scripts\Activate<span class="op">.</span><span class="fu">ps1</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip install <span class="op">-</span>r requirements<span class="op">.</span><span class="fu">txt</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip check</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>quarto render model<span class="op">.</span><span class="fu">qmd</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m venv <span class="op">.</span><span class="fu">venv</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>\<span class="op">.</span><span class="fu">venv</span>\Scripts\Activate<span class="op">.</span><span class="fu">ps1</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip install <span class="op">-</span>r requirements<span class="op">.</span><span class="fu">txt</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip check</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>quarto render model<span class="op">.</span><span class="fu">qmd</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Create a fresh venv at the destination rather than copying or moving the old one. Package availability and platform-specific dependencies can still differ.</p>
 </section>
 </section>
@@ -342,17 +343,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="surprises-worth-remembering" class="level2">
 <h2 class="anchored" data-anchor-id="surprises-worth-remembering">Surprises worth remembering</h2>
 <ul>
-<li><code>requireNamespace("renv")</code> needs a package name string. Without quotes, R looks for an object called <code>renv</code>.</li>
 <li>A bare initialization can leave no lockfile. An initial “out-of-sync” message can simply mean “take the first snapshot”; read <code>status()</code> before reacting.</li>
 <li><code>renv</code> removes shared user libraries from the search paths and exposes base and recommended R packages through a protected sandbox. Those packages remain linked to the R installation; isolation does not remove dependence on R.</li>
-<li>“Some listed binary packages have no source” concerns repository listings, not proof of a broken project library. The message alone does not identify the affected packages. Investigate if it obstructs installation.</li>
-<li>A long dependency list is not itself evidence of a problem. Our Python record contained 105 packages, including the broader Jupyter toolchain.</li>
+<li>A long dependency list is possible. Our Python record contained 105 packages, including the broader Jupyter toolchain.</li>
 </ul>
 </section>
 <section id="what-we-verified-and-what-remains" class="level2">
 <h2 class="anchored" data-anchor-id="what-we-verified-and-what-remains">What we verified, and what remains</h2>
-<p>At the Chapter 1 checkpoint, both Penguin pages rendered, <code>renv::status()</code> reported consistency, and <code>pip check</code> reported no broken requirements. The sessions used R 4.6.1 and Python 3.13.7. The source and dependency records were committed and pushed. <strong>Restoration in a fresh environment remains untested.</strong></p>
-<p>A successful render demonstrates execution; consistency checks demonstrate package consistency. Neither alone proves portability or analytical validity. For the model, training R-squared measures fit to the training observations, not prediction accuracy on new data. Report omissions explicitly and avoid equating a steeper fitted slope with a stronger association.</p>
+<p>At the Chapter 1 checkpoint, both Penguin pages rendered, <code>renv::status()</code> reported consistency, and <code>pip check</code> reported no broken requirements. The sessions used R 4.6.1 and Python 3.13.7. The source and dependency records were committed and pushed. We didn’t test restoration in a fresh environment.</p>
 </section>
 <section id="sources" class="level2">
 <h2 class="anchored" data-anchor-id="sources">Sources</h2>
