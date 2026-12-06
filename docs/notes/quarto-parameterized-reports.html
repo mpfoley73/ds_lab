@@ -162,7 +162,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#keep-a-named-set-of-values-in-yaml" id="toc-keep-a-named-set-of-values-in-yaml" class="nav-link" data-scroll-target="#keep-a-named-set-of-values-in-yaml">Keep a named set of values in YAML</a></li>
   </ul></li>
   <li><a href="#interactive-development" id="toc-interactive-development" class="nav-link" data-scroll-target="#interactive-development">Interactive development</a></li>
-  <li><a href="#validate-early" id="toc-validate-early" class="nav-link" data-scroll-target="#validate-early">Validate early</a></li>
   <li><a href="#produce-several-reports-from-r" id="toc-produce-several-reports-from-r" class="nav-link" data-scroll-target="#produce-several-reports-from-r">Produce several reports from R</a></li>
   <li><a href="#what-i-learned" id="toc-what-i-learned" class="nav-link" data-scroll-target="#what-i-learned">What I learned</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
@@ -220,11 +219,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>The render command</strong> can override their default values.</li>
 <li><strong>An interactive helper</strong> loads the defaults when code cells are run outside a render.</li>
 </ol>
-<p>Quarto and Knitr use the name <code>params</code> (plural). During a render, Knitr creates this list before executing the document. Running an individual R cell does not perform that render setup, so <code>params</code> may not exist in the interactive R session.</p>
+<p>Quarto and Knitr use the name <code>params</code> (plural). During a render, Knitr creates this list before executing the document. Running an individual R cell does not perform that render setup, so <code>params</code> doesn’t exist in the interactive R session.</p>
 </section>
 <section id="a-minimal-template" class="level2">
 <h2 class="anchored" data-anchor-id="a-minimal-template">A minimal template</h2>
-<p>Define sensible defaults in the document’s YAML:</p>
+<p>Define defaults in the document’s YAML:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Regional Sales Report"</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">params:</span></span>
@@ -244,7 +243,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="render-with-the-defaults" class="level3">
 <h3 class="anchored" data-anchor-id="render-with-the-defaults">Render with the defaults</h3>
 <div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render report.qmd</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>The editor’s Preview or Render button also uses these defaults unless the editor has been configured to call Quarto with overrides.</p>
 </section>
 <section id="override-values-at-the-command-line" class="level3">
 <h3 class="anchored" data-anchor-id="override-values-at-the-command-line">Override values at the command line</h3>
@@ -256,83 +254,52 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="keep-a-named-set-of-values-in-yaml" class="level3">
 <h3 class="anchored" data-anchor-id="keep-a-named-set-of-values-in-yaml">Keep a named set of values in YAML</h3>
-<p>For repeatable report variants, put only the overrides in a separate file:</p>
+<p>For repeatable report variants, put overrides in a separate file:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># west.yml</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">region</span><span class="kw">:</span><span class="at"> </span><span class="st">"West"</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">start_date</span><span class="kw">:</span><span class="at"> </span><span class="st">"2026-07-01"</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">include_detail</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Then render with:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render report.qmd <span class="at">--execute-params</span> west.yml</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>This is easier to review and reuse than a long command. Do not store passwords, tokens, or other secrets in a parameter file committed to Git.</p>
+<p>This is easier to review and reuse than a long command.</p>
 </section>
 </section>
 <section id="interactive-development" class="level2">
 <h2 class="anchored" data-anchor-id="interactive-development">Interactive development</h2>
-<p>A small utility can read the template’s default parameters when <code>params</code> does not already exist. The guard matters: during a real render, it preserves the values supplied by Quarto instead of replacing them with defaults.</p>
+<p>A utility function can read the template’s default parameters.</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>read_quarto_params <span class="ot">&lt;-</span> <span class="cf">function</span>(input) {</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  yaml_params <span class="ot">&lt;-</span> rmarkdown<span class="sc">::</span><span class="fu">yaml_front_matter</span>(input)<span class="sc">$</span>params</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.null</span>(yaml_params)) {</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"No `params` section found in "</span>, input, <span class="at">call. =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(yaml_params, <span class="cf">function</span>(parameter) {</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">is.list</span>(parameter) <span class="sc">&amp;&amp;</span> <span class="st">"value"</span> <span class="sc">%in%</span> <span class="fu">names</span>(parameter)) {</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>      parameter<span class="sc">$</span>value</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>      parameter</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  })</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(yaml_params, <span class="cf">function</span>(parameter) {</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">is.list</span>(parameter) <span class="sc">&amp;&amp;</span> <span class="st">"value"</span> <span class="sc">%in%</span> <span class="fu">names</span>(parameter)) {</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>      parameter<span class="sc">$</span>value</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>      parameter</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Near the beginning of <code>report.qmd</code>, use the helper only as an interactive fallback:</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">exists</span>(<span class="st">"params"</span>, <span class="at">inherits =</span> <span class="cn">FALSE</span>)) {</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">source</span>(<span class="st">"R/read-quarto-params.R"</span>)</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  params <span class="ot">&lt;-</span> <span class="fu">read_quarto_params</span>(<span class="st">"report.qmd"</span>)</span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>This helper loads <strong>YAML defaults</strong>, not command-line overrides. That is a feature: interactive work gets a predictable example configuration, while a render remains the authoritative test of a customized report. To explore a different case interactively, change selected values explicitly:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>params<span class="sc">$</span>region <span class="ot">&lt;-</span> <span class="st">"West"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-</section>
-<section id="validate-early" class="level2">
-<h2 class="anchored" data-anchor-id="validate-early">Validate early</h2>
-<p>Parameters are inputs to the analysis. Check them once in a setup cell so a bad render fails with a useful message rather than producing a plausible but wrong report.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>required_params <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"region"</span>, <span class="st">"start_date"</span>, <span class="st">"include_detail"</span>)</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>missing_params <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(required_params, <span class="fu">names</span>(params))</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">length</span>(missing_params) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"Missing parameters: "</span>, <span class="fu">paste</span>(missing_params, <span class="at">collapse =</span> <span class="st">", "</span>))</span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>allowed_regions <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Midwest"</span>, <span class="st">"Northeast"</span>, <span class="st">"South"</span>, <span class="st">"West"</span>)</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span>params<span class="sc">$</span>region <span class="sc">%in%</span> allowed_regions) {</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"Unknown region: "</span>, params<span class="sc">$</span>region)</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>start_date <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(params<span class="sc">$</span>start_date)</span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">is.na</span>(start_date)) {</span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"`start_date` must use YYYY-MM-DD format"</span>)</span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.logical</span>(params<span class="sc">$</span>include_detail) <span class="sc">||</span> <span class="fu">length</span>(params<span class="sc">$</span>include_detail) <span class="sc">!=</span> <span class="dv">1</span>) {</span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"`include_detail` must be one TRUE or FALSE value"</span>)</span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>Keeping dates in YAML as quoted ISO strings and converting them in R makes the type contract visible and avoids relying on a YAML parser’s implicit date conversion.</p>
 </section>
 <section id="produce-several-reports-from-r" class="level2">
 <h2 class="anchored" data-anchor-id="produce-several-reports-from-r">Produce several reports from R</h2>
-<p>The <code>quarto</code> R package can pass a named list through <code>execute_params</code>. Give each render a distinct output filename so one variant does not overwrite another.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>regions <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Midwest"</span>, <span class="st">"West"</span>)</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (region <span class="cf">in</span> regions) {</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  quarto<span class="sc">::</span><span class="fu">quarto_render</span>(</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">input =</span> <span class="st">"report.qmd"</span>,</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">output_file =</span> <span class="fu">paste0</span>(<span class="st">"sales-"</span>, <span class="fu">tolower</span>(region), <span class="st">".html"</span>),</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">execute_params =</span> <span class="fu">list</span>(</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">region =</span> region,</span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">start_date =</span> <span class="st">"2026-07-01"</span>,</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">include_detail =</span> <span class="cn">FALSE</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The <code>quarto</code> R package can pass a named list through <code>execute_params</code>. Give each render a distinct output filename.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>regions <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Midwest"</span>, <span class="st">"West"</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (region <span class="cf">in</span> regions) {</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  quarto<span class="sc">::</span><span class="fu">quarto_render</span>(</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">input =</span> <span class="st">"report.qmd"</span>,</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">output_file =</span> <span class="fu">paste0</span>(<span class="st">"sales-"</span>, <span class="fu">tolower</span>(region), <span class="st">".html"</span>),</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">execute_params =</span> <span class="fu">list</span>(</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">region =</span> region,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">start_date =</span> <span class="st">"2026-07-01"</span>,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">include_detail =</span> <span class="cn">FALSE</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Parameterized rendering is usually enough for a modest reporting workflow. If the number of reports, dependencies, or scheduling rules grows substantially, a pipeline tool such as <code>targets</code> may become a better orchestration layer.</p>
 </section>
 <section id="what-i-learned" class="level2">
@@ -340,10 +307,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li>A parameterized document is a function-like template: YAML supplies defaults, and each render supplies inputs.</li>
 <li><code>params</code> exists during Knitr rendering, not automatically during interactive cell execution.</li>
-<li>A guarded helper makes interactive work convenient without changing render behavior.</li>
-<li>Parameter values should control analysis choices, not contain secrets or replace input validation.</li>
-<li>A customized report is only verified when it is rendered with the intended overrides; successfully running cells with defaults is not the same test.</li>
-<li>Parameters control computation. Quarto metadata such as <code>format</code>, <code>toc</code>, and <code>output-file</code> controls document rendering, even though both are written in YAML.</li>
+<li>A helper makes interactive work convenient without changing render behavior.</li>
 </ul>
 </section>
 <section id="references" class="level2">

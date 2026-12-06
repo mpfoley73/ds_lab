@@ -9,7 +9,7 @@
 <meta name="dcterms.date" content="2026-11-14">
 <meta name="description" content="Thresholds, destinations, formats, and configuration in logger, log4r, and Python logging.">
 
-<title>Logging in R and Python – Data Science Lab</title>
+<title>Logging – Data Science Lab</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -171,7 +171,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Logging in R and Python</h1>
+<h1 class="title">Logging</h1>
   <div class="quarto-categories">
     <div class="quarto-category">devops</div>
     <div class="quarto-category">Python</div>
@@ -204,10 +204,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>A reference from Chapter 4, <strong>Logging and Monitoring</strong>, of <a href="https://do4ds.com/chapters/sec1/1-4-monitor-log.html">DevOps for Data Science</a>. The working exercise lives in Penguin Explorer. The examples below are reference snippets, not executable Quarto chunks.</p>
+<p>A reference from Chapter 4, <strong>Logging and Monitoring</strong>, of <a href="https://do4ds.com/chapters/sec1/1-4-monitor-log.html">DevOps for Data Science</a>. The working exercise lives in Penguin Explorer.</p>
 <section id="the-common-model" class="level2">
 <h2 class="anchored" data-anchor-id="the-common-model">The common model</h2>
-<p>A logging statement records an event at a severity level. Configuration decides which events are emitted, where they go, and how they look. Logging records what happened; exception handling determines what the application does next.</p>
+<p>A logging statement records an event at a severity level. Configuration decides which events are emitted, where they go, and how they look.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 25%">
@@ -256,11 +256,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>INFO is useful for ordinary progress; DEBUG provides diagnostic details; WARNING flags a concerning condition; ERROR records a failed operation; CRITICAL signals severe application-level failure. Severity reflects impact, not whether an exception can be caught. Level names differ slightly: R commonly uses WARN and FATAL where Python uses WARNING and CRITICAL.</p>
+<p>INFO is useful for ordinary progress; DEBUG provides diagnostic details; WARNING flags a concerning condition; ERROR records a failed operation; CRITICAL signals severe application-level failure.</p>
 </section>
 <section id="r-logger" class="level2">
 <h2 class="anchored" data-anchor-id="r-logger">R: logger</h2>
-<p>Install <code>logger</code> in the intended R environment before using it. Its global configuration makes ordinary scripts concise:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>logger<span class="sc">::</span><span class="fu">log_threshold</span>(logger<span class="sc">::</span>INFO)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>logger<span class="sc">::</span><span class="fu">log_info</span>(<span class="st">"Requesting prediction"</span>)</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>logger<span class="sc">::</span><span class="fu">log_debug</span>(<span class="st">"Hidden at INFO level"</span>)</span>
@@ -268,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>logger<span class="sc">::</span><span class="fu">log_threshold</span>(logger<span class="sc">::</span>DEBUG)</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>logger<span class="sc">::</span><span class="fu">log_debug</span>(<span class="st">"Visible now"</span>)</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>logger<span class="sc">::</span><span class="fu">log_threshold</span>() <span class="co"># retrieve the current threshold</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>The default configuration namespace is <code>global</code>. A namespace can have independent configuration once customized; changing the global threshold does not override all customized namespaces. <code>log_appender()</code> chooses the destination; <code>log_layout()</code> chooses the record layout. A formatter constructs the message itself, while a layout arranges the message with metadata.</p>
+<p>The default configuration namespace is <code>global</code>. A namespace can have independent configuration once customized. <code>log_appender()</code> chooses the destination; <code>log_layout()</code> chooses the record layout. A formatter constructs the message itself, while a layout arranges the message with metadata.</p>
 <p>See <a href="https://daroczig.github.io/logger/reference/log_threshold.html">threshold settings</a> and <a href="https://daroczig.github.io/logger/articles/customize_logger.html">configuration and namespaces</a>.</p>
 </section>
 <section id="r-log4r" class="level2">
@@ -280,7 +279,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>log4r<span class="sc">::</span><span class="fu">level</span>(log) <span class="ot">&lt;-</span> <span class="st">"DEBUG"</span></span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>log4r<span class="sc">::</span><span class="fu">debug</span>(log, <span class="st">"Visible now"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>Pass the logger object to code that needs it. Its appenders select destinations, such as the console or a file; layouts control formatting. Both R packages cover the essentials. Familiarity with <code>logger</code> is a reasonable reason to keep using it; the book’s choice does not require migrating existing projects.</p>
+<p>Pass the logger object to code that needs it. Its appenders select destinations, such as the console or a file; layouts control formatting. Both R packages cover the essentials. Familiarity with <code>logger</code> is a reasonable reason to keep using it.</p>
 <p>See the <a href="https://cloud.r-project.org/web/packages/log4r/log4r.pdf">log4r reference</a>.</p>
 </section>
 <section id="python-standard-library-logging" class="level2">
@@ -300,14 +299,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> logging.getLogger(<span class="va">__name__</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>log.info(<span class="st">"Prediction received successfully"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Named loggers form a hierarchy and can propagate records to ancestor handlers. Enabling DEBUG broadly may reveal networking-library messages as well as your own. Loggers and handlers can be configured separately when that becomes noisy.</p>
-<p>Inside an exception handler, <code>logging.exception("Prediction request failed")</code> records an ERROR with the current traceback. Returning a readable browser message is a separate action; logging alone does not recover from the error.</p>
+<p>Inside an exception handler, <code>logging.exception("Prediction request failed")</code> records an ERROR with the current traceback.</p>
 <p>See <a href="https://docs.python.org/3/library/logging.html">Python logging</a> and the <a href="https://docs.python.org/3/howto/logging.html">Logging HOWTO</a>.</p>
 </section>
 <section id="what-the-penguin-exercise-demonstrated" class="level2">
 <h2 class="anchored" data-anchor-id="what-the-penguin-exercise-demonstrated">What the Penguin exercise demonstrated</h2>
-<p>We recorded request attempts and successful predictions at INFO. At DEBUG we recorded encoded inputs and returned mass. We stopped the API, observed a connection failure, added exception handling and an ERROR log, then restarted the API and confirmed Shiny recovered on the next click without restarting.</p>
-<p>Console output is not automatically a durable log file. A hosting platform may capture stdout and stderr; otherwise configure a file destination if persistence is needed. Configure retention too, rather than letting files grow indefinitely. Avoid logging passwords, tokens, or unnecessary personal data. DEBUG does not make sensitive data safe to record.</p>
-<p>Finally, HTTP 200 and a success log demonstrate operational success, not model accuracy. Plausibility checks can catch extreme outputs. Measuring predictive error requires observed outcomes matched to predictions; detecting drift without outcomes does not establish accuracy.</p>
+<p>Request attempts and successful predictions are recorded at INFO. Encoded inputs and returned mass are recorded at DEBUG. Connection failures are recorded at ERROR in the exception handler.</p>
+<p>Console output is not automatically a durable log file. A hosting platform may capture stdout and stderr; otherwise configure a file destination for persistence. Configure retention too, rather than letting files grow indefinitely.</p>
 
 
 </section>

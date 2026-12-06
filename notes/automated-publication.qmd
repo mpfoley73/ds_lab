@@ -1,37 +1,22 @@
 ---
-title: "From Local Render to Automated Publication"
+title: "GitHub Actions for Automated Publication"
 date: 2026-12-04
-description: "Chapter 5 lessons on GitHub Actions, reproducible builds, configuration, and separate release lifecycles."
+description: "GitHub Actions for reproducible builds, configuration, and separate release lifecycles."
 categories: [devops, reproducibility, Python, R]
 ---
 
-Notes from Chapter 5, **Deployments and Code Promotion**, of
-[DevOps for Data Science](https://do4ds.com/chapters/sec1/1-5-deployments.html).
-The working implementation is in
-[penguin-explorer](https://github.com/mpfoley73/penguin-explorer), especially
+Notes from Chapter 5, **Deployments and Code Promotion**, of [DevOps for Data Science](https://do4ds.com/chapters/sec1/1-5-deployments.html). The working implementation is in [penguin-explorer](https://github.com/mpfoley73/penguin-explorer), especially
 [its publishing workflow](https://github.com/mpfoley73/penguin-explorer/blob/main/.github/workflows/publish.yml).
-This is a conceptual reference, not a second copy of the Penguin project.
 
-## Question: what turns a local project into a repeatable deployment?
+## Turning a local project into a repeatable deployment
 
-A successful local render proves the current machine can build the reports.
-A successful CI build provides evidence that a separate machine can reconstruct
-the required environment and build from the tracked inputs. Deployment then
-makes that output available to its consumers.
+A successful local render proves the current machine can build the reports. A successful continuous integration (CI) build proves a separate machine can reconstruct the environment and build from the tracked inputs. Continuous delivery/deployment (CD) makes that output available to consumers.
 
-Git records the source and supports review and promotion. GitHub hosts the
-repository; GitHub Actions runs automation in response to events. These are
-related tools, not interchangeable names for the same operation. CI commonly
-builds and checks changes; continuous delivery keeps changes ready for release,
-while continuous deployment releases qualifying changes automatically.
+Git records the source and supports review and promotion. GitHub hosts the repository; GitHub Actions runs automation in response to events. CI commonly builds and checks changes; CD releases changes automatically.
 
-Dev, test, and production describe operational roles, not just branches or
-language package environments. A branch can support a promotion policy, but does
-not by itself create a separate running environment. The lab automates website
-publication; it does not implement the book's full feature-to-test-to-main
-approval process or a comprehensive automated test suite.
+Dev, test, and production describe operational roles and are supported by Git branches.
 
-## Experiment: build and publish the Penguin reports
+## Build and publish the Penguin reports
 
 ```{mermaid}
 flowchart TD
@@ -44,125 +29,83 @@ flowchart TD
     P --> V[Public report website]
 ```
 
-The database was already tracked, so a clone included it. Running its preparation
-script unconditionally would fail because the table already existed. The build
-needed R and Python interpreters, Quarto, Jupyter, and package installation from
-`renv.lock` and `requirements.txt`. A Windows `.venv` was not transferred to Linux.
-
-Computations were left unfrozen to exercise environment reconstruction and report
-execution on the runner. This is a deliberate lab choice: a frozen report can
-render successfully without proving that its computations still execute.
-
 ### Reading the workflow
 
-| Key | Purpose in our workflow |
-|---|---|
-| `workflow_dispatch` | Enables a manual run through GitHub's Actions interface |
-| `push` with `branches: [main]` | Runs when a push updates main, including a merged PR |
-| `jobs.build-deploy` | Chosen job ID; an optional `name` could supply a display label |
-| `runs-on` | Selects the runner operating-system image |
-| `permissions` | Grants the workflow token access needed to write published files |
-| `steps` | Ordered operations within the job |
-| `uses` | Invokes a reusable action from a repository at a version/reference |
-| `run` | Executes shell commands on the runner |
-| `with` | Supplies inputs defined by an action |
-| `env` | Supplies environment variables at workflow, job, or step scope |
+Here is the file used to automate the build and publication of the Penguin Explorer reports. It lives in `https://github.com/mpfoley73/penguin-explorer/blob/main/.github/workflows/publish.yml`.
 
-Checkout retrieves **our project repository**, not a collection of action scripts.
-Actions are referenced separately through `uses`. A local commit alone does not
-trigger the remote workflow. Steps normally stop after a failure; inspect the
-first failing step before changing unrelated configuration.
+The workflow file is YAML. Its structure is a tree of mappings and sequences. The top-level keys are `name`, `on`, and `jobs`. The workflow's name appears in the Actions tab. The `on` section lists events that trigger a run. The `jobs` section contains one or more jobs, each with its own steps.
+
+This workflow runs on manual dispatches through GitHub's Actions interface and from pushes to the `main` branch. It uses a single job, `build-deploy`, which runs on an Ubuntu 24.04 runner. The job checks out the source, sets up Quarto, Python, and R, installs dependencies, renders the reports, and publishes them to the `gh-pages` branch.
+
+```yaml
+name: Publish Penguin Explorer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      PENGUIN_MODEL_BOARD: .ci-artifacts/model
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13.7"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.6.1"
+          use-public-rspm: true
+
+      - name: Restore R dependencies
+        uses: r-lib/actions/setup-renv@v2
+
+      - name: Render and publish
+        uses: quarto-dev/quarto-actions/publish@v2
+        with:
+          target: gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+- `jobs.build-deploy`: Chosen job ID; an optional `name` could supply a display label
+- `runs-on`: Selects the runner operating-system image
+- `permissions`: Grants the workflow token access needed to write published files
+- `steps`: Ordered operations within the job
+- `uses`: Invokes a reusable action from a repository at a version/reference 
+- `run`: Executes shell commands on the runner
+- `with`: Supplies inputs defined by an action 
+- `env`: Supplies environment variables at workflow, job, or step scope
 
 ### Source and published output have different histories
 
-`main` contains source documents, scripts, dependency records, and the workflow.
-`gh-pages` contains generated HTML and website assets. Ahead/behind counts between
-them are expected and do not measure whether publication is current. Do not merge
-the generated branch back into the source branch.
+`main` contains source documents, scripts, dependency records, and the workflow. `gh-pages` contains generated HTML and website assets. Ahead/behind counts between them are expected and do not measure whether publication is current. Do not merge the generated branch back into the source branch.
 
-The first `quarto publish gh-pages` performed a local render and publication and
-established the output branch. It did not create the expected `_publish.yml` in
-this project. That file describes Quarto publishing destinations when present;
-it is different from `.github/workflows/publish.yml`, which defines automation.
-Our action used the explicit `gh-pages` target successfully.
+The first `quarto publish gh-pages` performed a local render and publication and established the output branch. It did not create the expected `_publish.yml` in this project. That file describes Quarto publishing destinations when present; it is different from `.github/workflows/publish.yml`, which defines automation.
 
-A future project can bootstrap publication locally or configure automation and
-Pages directly. A local first publish is useful for isolating deployment setup
-from remote environment problems, rather than being an intrinsic requirement
-of every CI system. Check current Quarto instructions when adapting the pattern.
-
-Deleting `gh-pages` is not a rollback: the manually published version and later
-versions share that branch. Reverting source changes and rebuilding is usually
-the clearer route to restoring an earlier result. Verify currency through the
-source commit's successful publishing run, Pages deployment, and live pages.
-
-## Same code, different environment configuration
-
-Training and serving read a board location from an environment variable:
-
-```python
-model_folder = os.getenv("PENGUIN_MODEL_BOARD", "local-default-path")
-```
-
-The real local default points to an external board. CI supplies
-`.ci-artifacts/model`, a relative path in its disposable checkout. That directory
-is temporary because of the runner's lifecycle, not because its name has special
-meaning. Configuration chooses a location; it does not supply missing artifacts.
-
-Non-secret settings can live in versioned configuration. Credentials should be
-supplied at runtime. The publishing step uses GitHub's provided `GITHUB_TOKEN`,
-with `contents: write`; no personal token was pasted into the workflow.
-
-### Failures that made the assumptions visible
-
-- A job-level `env` expression could not reference `runner.temp`. We used a
-  relative board path instead. Expression contexts depend on their YAML scope.
-- `ubuntu-latest` selected Ubuntu 26.04, for which the requested Python 3.13.7
-  build was unavailable. Selecting Ubuntu 24.04 resolved that mismatch. Pinning
-  the OS release reduces drift, but does not freeze every runner component.
-- A Windows-generated requirements file included `pywinpty`. We added the marker
-  `pywinpty==3.0.5; sys_platform == "win32"` so Linux skips it. Regenerating with
-  `pip freeze` does not preserve that manual marker.
-- Quarto initially included `AGENTS.md` as a page. An explicit three-page render
-  list made the intended website scope clear.
-- `renv` inferred `dbplyr` from combined use of `dplyr` and database packages,
-  despite no direct source reference. Installing and snapshotting it aligned the
-  project with that conservative inference. A dependency can be inferred rather
-  than attributed to a particular source file.
-
-## Separate builds from model and application releases
-
-| Operation | Possible trigger | Result |
-|---|---|---|
-| Retrain model | Schedule, manual request, new data, code change | Candidate model artifact |
-| Release model | Validation and version selection | API loads approved artifact |
-| Update Shiny | Interface code change | Interface deployment |
-| Publish reports | Source push or manual run | Website build and deployment |
-
-No artificial Git commit is required merely to retrain or restart a service.
-Our training is embedded in `model.qmd`, so rendering also fits and writes a
-model. CI's separate board prevents this website build from updating the local
-serving board. A new board version does not automatically update the running API,
-which loads its model at startup. Shiny can remain running if the API contract
-and address stay compatible. GitHub Pages serves the static reports, not either
-live server.
+A future project can bootstrap publication locally or configure automation and Pages directly. A local first publish is useful for isolating deployment setup from remote environment problems, rather than being an intrinsic requirement of every CI system.
 
 ## What I learned: adapt a recipe, understand its assumptions
 
-Starting from maintained official examples is normal. The transferable skill is
-to explain every step and identify what changes for the next project, not to
-memorize YAML or action versions. First describe the build as ordinary commands;
-then map those needs into an official workflow example and test incrementally.
-
-A Python-only report would retain checkout, Quarto and Python setup, Python
-packages, and publishing. It would omit R setup and model-board configuration
-if those were unnecessary. Versions, permissions, inputs, and triggers still
-need review. Copying a working workflow without reviewing its assumptions can
-copy its limitations too.
-
-The full Penguin workflow and the following Pages deployment succeeded, and the
-live EDA and model pages were checked. That is evidence for this build path,
-not a guarantee of model accuracy or all future dependency compatibility.
+Starting from maintained official examples is normal. The transferable skill is being able to explain each step and identify what changes for the next project.
 
 Further references:
 
