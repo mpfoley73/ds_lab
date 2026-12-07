@@ -1,0 +1,116 @@
+---
+title: "Docker"
+date: 2026-12-06
+description: "Images, containers, build context, mounts, and ports."
+categories: [devops, reproducibility, Python]
+---
+
+Notes from Chapter 6, **Demystifying Docker**, of [DevOps for Data Science](https://do4ds.com/chapters/sec1/1-6-docker.html).
+The tested implementation lives in [penguin-explorer](https://github.com/mpfoley73/penguin-explorer).
+
+## What does Docker make portable?
+
+A Python `.venv` isolates Python packages but still relies on the host operating system and its libraries. A Docker image supplies application code, language runtimes, system libraries, tools, and filesystem contents. A container isolates processes and their view of filesystems and networking, while sharing a kernel with its host.[^1] Portability still requires compatible operating-system, and access to external data, credentials, and services.
+
+[^1]: It does *not* carry its own independent kernel as a virtual machine does.
+
+## Dockerfile, image, container, registry
+
+```{mermaid}
+flowchart LR
+    F[Dockerfile and build-context files] -->|build| I[Image]
+    I -->|run| C[Container instance]
+    I -->|push| R[Registry]
+    R -->|pull| I
+```
+
+A Dockerfile is analogous to source code: its image resembles the resulting executable plus its supporting environment, and a container resembles an execution instance.
+
+Docker's CLI is a client of the Docker engine. The engine builds images and creates and runs containers. Docker Hub is a separate registry.
+
+## Windows setup: client and engine are separate
+
+I set up a Linux-container using Windows -> WSL 2 -> Docker Desktop's Linux engine. WSL supplies a Linux kernel in a managed lightweight virtual machine.[^2]
+
+[^2]: I installed WSL without a separate user Linux distribution, enabled Windows' Virtual Machine Platform, restarted Windows, and completed Docker Desktop's first-launch setup with the WSL 2 backend.
+
+```powershell
+docker version
+docker run hello-world
+docker image ls
+docker container ls -a
+```
+
+`hello-world` verified pulling and execution. Its program prints a canned explanation mentioning a pull even when an image was reused. Actual pull messages precede the greeting. By default, `docker run` pulls when the image is missing locally, then creates a new container. Repeating it reused the image but created another exited container.
+
+| Command | Purpose |
+|---|---|
+| `docker build -t NAME .` | Build and tag an image from the current context |
+| `docker run IMAGE` | Create and start a new container |
+| `docker start CONTAINER` | Start an existing stopped container |
+| `docker container ls -a` | Include stopped containers in the listing |
+| `docker logs CONTAINER` | Read captured container output |
+| `docker stop CONTAINER` | Request a graceful stop |
+
+## Experiment: package the API, keep the model external
+
+The lab's image included Python, dependencies, and API code. It did not include Shiny, R, DuckDB data, or the saved model board as application inputs (although the full Python dependency list included development packages).
+
+```dockerfile
+FROM python:3.13.7-slim
+
+WORKDIR /app
+COPY requirements.txt .
+RUN python -m pip install --no-cache-dir -r requirements.txt
+
+COPY app.py .
+ENV PENGUIN_MODEL_BOARD=/data/model
+EXPOSE 8080
+CMD ["python", "-c", "from app import api; api.run(host='0.0.0.0', port=8080)"]
+```
+
+`FROM` selects the base; `WORKDIR` sets subsequent working-directory context; `COPY` brings in build inputs; `RUN` executes during the build; `CMD` defines the default command at container startup. `ENV` supplies a default setting, which runtime configuration can override. `EXPOSE` documents a port.
+
+The Dockerfile installs from `requirements.txt` instead of copying the laptop's `.venv`: that environment contained Windows executables, paths, and potentially compiled packages. The Linux image needs Linux-compatible installations.
+
+Copying the requirements before the app also supports build caching: an app-only change need not invalidate the dependency-installation step.
+
+The build context is the set of files available to the builder. `.dockerignore` used an allowlist:
+
+```text
+**
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!app.py
+```
+
+This kept the local environment, Git history, rendered site, and unrelated files out of the context. Build the image with `docker build -t penguin-model .` from the project root.
+
+### Supply the board and connect the port
+
+```powershell
+docker run --rm --name penguin-model `
+  -p 127.0.0.1:8080:8080 `
+  --mount "type=bind,source=C:\path\to\model-board,target=/data/model,readonly" `
+  penguin-model
+```
+
+Backticks must be the final character on each continued PowerShell line.
+
+- The bind mount exposes a host directory at `/data/model` inside the container. `PENGUIN_MODEL_BOARD` tells the API where to look; the mount supplies the files.
+- `readonly` prevents container writes through this mount.
+- The API listens on `0.0.0.0` inside the container so traffic can reach its network interface. Listening only on its internal loopback would not suffice.
+- `127.0.0.1:8080:8080` publishes host loopback port 8080 to container port 8080. Stop another API using that host port first.
+- `--rm` removes the container when it exits; the image and mounted host files remain. `-d` would run detached.
+
+The Python startup imports `api`, leaving the script's `__main__` guard inactive, then explicitly starts the service with the container-appropriate bind address. No laptop `.venv` activation is involved inside the image.
+
+References:
+
+- [Docker: container concepts](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/)
+- [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
+- [Docker build context](https://docs.docker.com/build/concepts/context/)
+- [Docker Desktop on Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
+- [Chapter 5: automated publication](automated-publication.qmd)
+- [Model artifacts and APIs](model-artifacts-and-apis.qmd)

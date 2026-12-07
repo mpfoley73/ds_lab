@@ -642,5 +642,54 @@
     "title": "Virtual Environments",
     "section": "Sources",
     "text": "Sources\n\nChapter 1: Environments as Code\nrenv initialization, snapshot, and sandbox\nPython venv documentation\npip freeze and pip check\nPositron interpreter sessions"
+  },
+  {
+    "objectID": "notes/docker-api.html",
+    "href": "notes/docker-api.html",
+    "title": "Docker",
+    "section": "",
+    "text": "Notes from Chapter 6, Demystifying Docker, of DevOps for Data Science. The tested implementation lives in penguin-explorer."
+  },
+  {
+    "objectID": "notes/docker-api.html#what-does-docker-make-portable",
+    "href": "notes/docker-api.html#what-does-docker-make-portable",
+    "title": "Docker",
+    "section": "What does Docker make portable?",
+    "text": "What does Docker make portable?\nA Python .venv isolates Python packages but still relies on the host operating system and its libraries. A Docker image supplies application code, language runtimes, system libraries, tools, and filesystem contents. A container isolates processes and their view of filesystems and networking, while sharing a kernel with its host.1 Portability still requires compatible operating-system and processor support, and access to external data, credentials, and services."
+  },
+  {
+    "objectID": "notes/docker-api.html#dockerfile-image-container-registry",
+    "href": "notes/docker-api.html#dockerfile-image-container-registry",
+    "title": "Docker",
+    "section": "Dockerfile, image, container, registry",
+    "text": "Dockerfile, image, container, registry\n\n\nShow the code\nflowchart LR\n    F[Dockerfile and build-context files] --&gt;|build| I[Image]\n    I --&gt;|run| C[Container instance]\n    I --&gt;|push| R[Registry]\n    R --&gt;|pull| I\n\n\n\n\n\nflowchart LR\n    F[Dockerfile and build-context files] --&gt;|build| I[Image]\n    I --&gt;|run| C[Container instance]\n    I --&gt;|push| R[Registry]\n    R --&gt;|pull| I\n\n\n\n\n\n\nThe compiled-program analogy helped: a Dockerfile resembles build instructions, an image resembles the resulting executable plus its supporting environment, and a container resembles an execution instance. A Dockerfile alone may be insufficient: a COPY app.py . instruction also requires the actual app.py file in the build context.\nImages are immutable; tags are references that can move to different images. Even a version-looking base-image tag can be rebuilt. Pinning a digest gives a more exact reference than a tag alone. Each container has its own writable layer and identity. Stopping it does not normally remove that layer; removing the container does. Persistent external storage has a separate lifecycle.\nDocker’s CLI is a client of the Docker engine. The engine builds images and creates and runs containers. Docker Hub is a separate registry, not the local engine. Local builds do not require a Hub account; public pulls can generally be anonymous subject to service limits. Sharing an image through a registry is different from publishing source through Git."
+  },
+  {
+    "objectID": "notes/docker-api.html#windows-setup-client-and-engine-are-separate",
+    "href": "notes/docker-api.html#windows-setup-client-and-engine-are-separate",
+    "title": "Docker",
+    "section": "Windows setup: client and engine are separate",
+    "text": "Windows setup: client and engine are separate\nOur Linux-container setup uses Windows -&gt; WSL 2 -&gt; Docker Desktop’s Linux engine. WSL supplies a real Linux kernel in a managed lightweight virtual machine; WSL is also useful independently of Docker. Its software release number, such as 3.0.5 in our installation, is distinct from the WSL 2 architecture designation.\nWe installed WSL without a separate user Linux distribution, enabled Windows’ Virtual Machine Platform, restarted Windows, and completed Docker Desktop’s first-launch setup with the WSL 2 backend. Consult current official requirements rather than treating these steps as universal installation instructions.\ndocker version initially showed only Client and a connection error: installing the CLI did not mean the engine was running. After setup it showed a Windows client, the desktop-linux context, and a Linux server.\ndocker version\ndocker run hello-world\ndocker image ls\ndocker container ls -a\nhello-world verified pulling and execution. Its program prints a canned explanation mentioning a pull even when an image was reused. Actual pull messages precede the greeting. By default, docker run pulls when the image is missing locally, then creates a new container. Repeating it reused our image but created another exited container.\n\n\n\n\n\n\n\nCommand\nPurpose\n\n\n\n\ndocker build -t NAME .\nBuild and tag an image from the current context\n\n\ndocker run IMAGE\nCreate and start a new container\n\n\ndocker start CONTAINER\nStart an existing stopped container\n\n\ndocker container ls -a\nInclude stopped containers in the listing\n\n\ndocker logs CONTAINER\nRead captured container output\n\n\ndocker stop CONTAINER\nRequest a graceful stop"
+  },
+  {
+    "objectID": "notes/docker-api.html#experiment-package-the-api-keep-the-model-external",
+    "href": "notes/docker-api.html#experiment-package-the-api-keep-the-model-external",
+    "title": "Docker",
+    "section": "Experiment: package the API, keep the model external",
+    "text": "Experiment: package the API, keep the model external\nThe lab’s image included Python, dependencies, and API code. It did not include Shiny, R, DuckDB data, or the saved model board as application inputs (although the full Python dependency list included development packages).\nFROM python:3.13.7-slim\n\nWORKDIR /app\nCOPY requirements.txt .\nRUN python -m pip install --no-cache-dir -r requirements.txt\n\nCOPY app.py .\nENV PENGUIN_MODEL_BOARD=/data/model\nEXPOSE 8080\nCMD [\"python\", \"-c\", \"from app import api; api.run(host='0.0.0.0', port=8080)\"]\nFROM selects the base; WORKDIR sets subsequent working-directory context; COPY brings in build inputs; RUN executes during the build; CMD defines the default command at container startup. ENV supplies a default setting, which runtime configuration can override. EXPOSE documents a port but does not publish it to the host.\nWe installed from requirements.txt instead of copying the laptop’s .venv: that environment contained Windows executables, paths, and potentially compiled packages. The Linux image needs Linux-compatible installations. The existing Windows-only pywinpty marker allowed that package to be skipped on Linux.\nCopying the requirements before the app also supports build caching: an app-only change need not invalidate the dependency-installation step. Docker’s build cache is separate from pip’s cache disabled by --no-cache-dir.\nThe build context is the set of files available to the builder. .gitignore does not define it. Our .dockerignore used an allowlist:\n**\n!Dockerfile\n!.dockerignore\n!requirements.txt\n!app.py\nThis kept the local environment, Git history, rendered site, and unrelated files out of the context. We built with docker build -t penguin-model . from the project root.\n\nSupply the board and connect the port\nA portable-path example in PowerShell (replace the source with an existing board):\ndocker run --rm --name penguin-model `\n  -p 127.0.0.1:8080:8080 `\n  --mount \"type=bind,source=C:\\path\\to\\model-board,target=/data/model,readonly\" `\n  penguin-model\nBackticks must be the final character on each continued PowerShell line.\n\nThe bind mount exposes a host directory at /data/model inside the container. PENGUIN_MODEL_BOARD tells the API where to look; the mount supplies the files.\nreadonly prevents container writes through this mount. It does not make an untrusted pickle artifact safe: use a trusted model board.\nThe API listens on 0.0.0.0 inside the container so traffic can reach its network interface. Listening only on its internal loopback would not suffice.\n127.0.0.1:8080:8080 publishes host loopback port 8080 to container port 8080. Stop another API using that host port first.\n--rm removes the container when it exits; the image and mounted host files remain. We stayed attached to see startup logs. -d would run detached.\n\nThe Python startup imports api, leaving the script’s __main__ guard inactive, then explicitly starts the service with the container-appropriate bind address. No laptop .venv activation is involved inside the image.\n\n\nEvidence from the lab\nThe image built successfully. API startup loaded the externally mounted model, and /docs returned HTTP 200. POST /predict returned 3988.8289177706565 grams for a male Adelie with bill length 39.1 mm, matching the earlier local API. The unchanged local Shiny interface then successfully called the containerized API at the same URL.\nVetiver emitted a possible-notebook-environment warning. Prediction succeeded; the warning’s cause remains unresolved. The image uses full development requirements rather than a reduced API-only list. This exercise demonstrated local container operation, not a reviewed production deployment or a pushed registry image."
+  },
+  {
+    "objectID": "notes/docker-api.html#what-i-learned-distinguish-three-update-lifecycles",
+    "href": "notes/docker-api.html#what-i-learned-distinguish-three-update-lifecycles",
+    "title": "Docker",
+    "section": "What I learned: distinguish three update lifecycles",
+    "text": "What I learned: distinguish three update lifecycles\n\n\n\n\n\n\n\nChange\nRequired action in this setup\n\n\n\n\nAPI code copied into image\nRebuild image, create container from new image\n\n\nInstalled dependencies\nRebuild image, create container from new image\n\n\nCompatible model on external board\nReload API by restarting or replacing container\n\n\nHost Shiny labels\nReload Shiny; no API image rebuild\n\n\n\nThe API loads the saved model at startup, not on each request. Updating the external board does not automatically replace its in-memory model. A restart would be sufficient in principle; with our --rm setup, stopping removes the container, so we rerun the command to create another from the same image.\nA container makes the runtime more portable, but does not remove the need to supply artifacts, configure networking, select approved model versions, or monitor results. Keep build-time inputs and runtime dependencies explicit.\nReferences:\n\nDocker: container concepts\nDockerfile reference\nDocker build context\nDocker Desktop on Windows\nChapter 5: automated publication\nModel artifacts and APIs"
+  },
+  {
+    "objectID": "notes/docker-api.html#footnotes",
+    "href": "notes/docker-api.html#footnotes",
+    "title": "Docker",
+    "section": "Footnotes",
+    "text": "Footnotes\n\n\nIt does not carry its own independent kernel as a virtual machine does.↩︎"
   }
 ]
